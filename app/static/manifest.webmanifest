@@ -1,0 +1,11 @@
+{
+  "name": "Torrent Inbox",
+  "short_name": "Inbox",
+  "description": "Private local torrent submission dashboard",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#101318",
+  "theme_color": "#101318",
+  "icons": []
+}
+

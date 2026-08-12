@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="auth-card compact-card">
+  <div class="eyebrow">Private access</div>
+  <h1>Welcome back</h1>
+  <p class="lede">Sign in to manage your local download queue.</p>
+  <form action="/login" method="post" class="stack-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <label>
+      <span>Password</span>
+      <input name="password" type="password" maxlength="256" autocomplete="current-password" required autofocus>
+    </label>
+    <button class="primary-button" type="submit">Sign in</button>
+  </form>
+</section>
+{% endblock %}
+

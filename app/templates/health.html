@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-heading">
+  <div class="eyebrow">Diagnostics</div>
+  <h1>System health</h1>
+  <p class="lede">Live checks for the components in the download pipeline.</p>
+</section>
+<section class="health-grid">
+  {% for name, component in health.items() %}
+  <article class="health-card health-{{ component.state }}">
+    <div class="health-topline">
+      <span class="health-dot"></span>
+      <span>{{ component.state|replace('_', ' ') }}</span>
+    </div>
+    <h2>{{ name|replace('_', ' ') }}</h2>
+    <p>{{ component.detail or 'Add credentials to enable this integration.' }}</p>
+  </article>
+  {% endfor %}
+</section>
+{% endblock %}
+

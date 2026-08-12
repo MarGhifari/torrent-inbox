@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="page-heading">
+  <div class="eyebrow">Configuration</div>
+  <h1>Settings</h1>
+  <p class="lede">Sensitive values are deliberately hidden. Edit <code>.env</code> on the host PC and restart the app to change configuration.</p>
+</section>
+
+<section class="settings-layout">
+  <article class="panel">
+    <h2>Active configuration</h2>
+    <dl class="settings-list">
+      {% for key, value in settings.items() %}
+      <div><dt>{{ key }}</dt><dd>{{ value }}</dd></div>
+      {% endfor %}
+    </dl>
+  </article>
+  <aside class="panel connection-panel">
+    <h2>Connection tests</h2>
+    <p>Tests are read-only and do not add downloads or refresh Jellyfin.</p>
+    <button class="secondary-button" type="button" data-test-integration="qbittorrent" {% if not qbittorrent_configured %}disabled{% endif %}>Test qBittorrent</button>
+    <button class="secondary-button" type="button" data-test-integration="jellyfin" {% if not jellyfin_configured %}disabled{% endif %}>Test Jellyfin</button>
+    <div class="test-result" data-test-result role="status"></div>
+  </aside>
+</section>
+{% endblock %}
+

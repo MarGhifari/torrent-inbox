@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero-row">
+  <div>
+    <div class="eyebrow">Local media pipeline</div>
+    <h1>Send it home.</h1>
+    <p class="lede">Add a magnet or torrent file. qBittorrent handles the transfer; Jellyfin gets the finished movie.</p>
+  </div>
+  <div class="hero-stat">
+    <strong>{{ submissions|length }}</strong>
+    <span>recent items</span>
+  </div>
+</section>
+
+{% if not qbittorrent_configured %}
+<aside class="configuration-warning">
+  <strong>qBittorrent is not configured.</strong>
+  Add its Web API password to <code>.env</code>, restart the app, then check <a href="/health">System health</a>.
+</aside>
+{% endif %}
+
+<section class="submission-grid" aria-label="Add a download">
+  <article class="panel submit-panel">
+    <div class="panel-kicker">Magnet URI</div>
+    <h2>Paste a magnet</h2>
+    <form action="/submit/magnet" method="post" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="sr-only" for="magnet_uri">Magnet URI</label>
+      <textarea id="magnet_uri" name="magnet_uri" rows="5" maxlength="16384" placeholder="magnet:?xt=urn:btih:…" required></textarea>
+      <button class="primary-button" type="submit" {% if not qbittorrent_configured %}disabled{% endif %}>Add magnet</button>
+    </form>
+  </article>
+
+  <article class="panel submit-panel">
+    <div class="panel-kicker">Torrent metadata</div>
+    <h2>Upload a file</h2>
+    <form action="/submit/torrent" method="post" enctype="multipart/form-data" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label class="file-drop" for="torrent_file">
+        <span class="file-icon" aria-hidden="true">⇧</span>
+        <strong>Choose a .torrent file</strong>
+        <span>Maximum {{ upload_limit }}</span>
+      </label>
+      <input class="file-input" id="torrent_file" name="torrent_file" type="file" accept=".torrent,application/x-bittorrent" required>
+      <div class="selected-file" data-file-name>No file selected</div>
+      <button class="secondary-button" type="submit" {% if not qbittorrent_configured %}disabled{% endif %}>Upload torrent</button>
+    </form>
+  </article>
+</section>
+
+<section class="downloads-section" data-dashboard>
+  <div class="section-heading">
+    <div>
+      <div class="eyebrow">Queue</div>
+      <h2>Recent downloads</h2>
+    </div>
+    <span class="live-indicator"><i></i> Live</span>
+  </div>
+
+  <div class="download-list" data-download-list>
+    {% for item in submissions %}
+    <a class="download-card" href="/downloads/{{ item.id }}" data-download-id="{{ item.id }}">
+      <div class="download-main">
+        <div class="download-title-row">
+          <h3 data-field="name">{{ item.display_name }}</h3>
+          <span class="status-pill state-{{ item.state }}" data-field="state">{{ item.state }}</span>
+        </div>
+        <progress max="100" value="{{ item.progress * 100 }}" data-field="progress"></progress>
+        <div class="download-meta">
+          <span><b data-field="progress-text">{{ "%.1f"|format(item.progress * 100) }}%</b> complete</span>
+          <span data-field="speed">{{ item.download_speed|filesize }}/s</span>
+          <span data-field="eta">ETA {{ item.eta|eta }}</span>
+        </div>
+      </div>
+      <span class="card-arrow" aria-hidden="true">→</span>
+    </a>
+    {% else %}
+    <div class="empty-state" data-empty-state>
+      <div class="empty-glyph" aria-hidden="true">↓</div>
+      <h3>Your queue is empty</h3>
+      <p>Submit an authorized torrent above to start the local pipeline.</p>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+
