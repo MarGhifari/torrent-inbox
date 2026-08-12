@@ -37,7 +37,15 @@ class SubmissionService:
         try:
             await self.qbittorrent.add_magnet(magnet_uri)
         except QBittorrentError as exc:
+            if await self._torrent_already_exists(metadata.info_hash):
+                self.database.mark_accepted(submission["id"], metadata.info_hash)
+                logger.info(
+                    "Recovered existing qBittorrent item for submission %s",
+                    submission["id"],
+                )
+                return self.database.get_submission(submission["id"]), True
             self.database.mark_failed(submission["id"], str(exc))
+            logger.warning("Magnet submission %s failed: %s", submission["id"], exc)
             raise
         self.database.mark_accepted(submission["id"], metadata.info_hash)
         return self.database.get_submission(submission["id"]), True
@@ -58,10 +66,25 @@ class SubmissionService:
         try:
             await self.qbittorrent.add_torrent(filename, payload)
         except QBittorrentError as exc:
+            if await self._torrent_already_exists(metadata.info_hash):
+                self.database.mark_accepted(submission["id"], metadata.info_hash)
+                logger.info(
+                    "Recovered existing qBittorrent item for submission %s",
+                    submission["id"],
+                )
+                return self.database.get_submission(submission["id"]), True
             self.database.mark_failed(submission["id"], str(exc))
+            logger.warning("Torrent-file submission %s failed: %s", submission["id"], exc)
             raise
         self.database.mark_accepted(submission["id"], metadata.info_hash)
         return self.database.get_submission(submission["id"]), True
+
+    async def _torrent_already_exists(self, info_hash: str) -> bool:
+        try:
+            statuses = await self.qbittorrent.statuses([info_hash])
+        except QBittorrentError:
+            return False
+        return info_hash.lower() in statuses
 
 
 COMPLETE_STATES = {
@@ -194,4 +217,3 @@ class DownloadMonitor:
             logger.warning("Jellyfin refresh will retry for %s: %s", submission["id"], exc)
             return
         self.database.update_jellyfin(submission["id"], "refreshed")
-

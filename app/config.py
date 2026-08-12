@@ -37,6 +37,7 @@ class Settings(BaseSettings):
     final_media_root: Path = Path("D:/Media/Movies/Inbox")
 
     jellyfin_url: str = "http://127.0.0.1:8096"
+    jellyfin_web_url: str = "/jellyfin/"
     jellyfin_api_key: SecretStr = SecretStr("")
     jellyfin_verify_tls: bool = True
 

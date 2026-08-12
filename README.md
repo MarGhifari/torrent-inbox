@@ -98,6 +98,7 @@ In the Jellyfin administrator dashboard, create an API key for Torrent Inbox. Up
 ```dotenv
 APP_FINAL_MEDIA_ROOT=D:/Media/Movies/Inbox
 APP_JELLYFIN_URL=http://127.0.0.1:8096
+APP_JELLYFIN_WEB_URL=/jellyfin/
 APP_JELLYFIN_API_KEY=replace_with_your_jellyfin_key
 ```
 
@@ -131,10 +132,15 @@ Enable unattended operation on Windows:
 tailscale up --unattended=true
 ```
 
-Expose Torrent Inbox privately over HTTPS:
+Keep Torrent Inbox at the root URL and expose Jellyfin at `/jellyfin`:
+
+1. In Jellyfin, open **Dashboard > Networking**, set **Base URL** to `/jellyfin`, save, and restart Jellyfin.
+2. Change `APP_JELLYFIN_URL` in `.env` to `http://127.0.0.1:8096/jellyfin`, then restart Torrent Inbox. Keep `APP_JELLYFIN_WEB_URL=/jellyfin/`.
+3. Configure both private routes:
 
 ```powershell
-tailscale serve --bg 8787
+tailscale serve --bg --https=443 --set-path=/ 8787
+tailscale serve --bg --https=443 --set-path=/jellyfin/ 8096
 ```
 
 The command prints a private address similar to:
@@ -143,7 +149,9 @@ The command prints a private address similar to:
 https://your-pc.your-tailnet.ts.net
 ```
 
-Open that address, create the administrator password, then visit **Health** to confirm the local integrations. Tailscale Serve persists across reboots when configured with `--bg`.
+That address opens Torrent Inbox, including an **Open Jellyfin** button that is visible before and after sign-in. Jellyfin is available at `https://your-pc.your-tailnet.ts.net/jellyfin/`. Visit **Health** to confirm the local integrations. Tailscale Serve persists across reboots when configured with `--bg`.
+
+When signing in from a Jellyfin phone or TV client, use the complete server address including `/jellyfin`, for example `https://your-pc.your-tailnet.ts.net/jellyfin`.
 
 Do not use `tailscale funnel`; Funnel makes the service public. Tailscale secures access to this web application but does not anonymize qBittorrent traffic.
 

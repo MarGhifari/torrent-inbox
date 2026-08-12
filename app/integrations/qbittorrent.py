@@ -118,10 +118,36 @@ class QBittorrentClient:
 
     @staticmethod
     def _ensure_add_succeeded(response: httpx.Response) -> None:
-        if response.status_code not in {200, 204}:
-            raise QBittorrentError("qBittorrent rejected the submission.")
-        if response.status_code == 200 and response.text.strip() not in {"", "Ok."}:
-            raise QBittorrentError("qBittorrent rejected the submission.")
+        if response.status_code not in {200, 202, 204}:
+            raise QBittorrentError(
+                f"qBittorrent rejected the submission (HTTP {response.status_code})."
+            )
+        if response.status_code == 204:
+            return
+
+        legacy_body = response.text.strip()
+        if legacy_body in {"", "Ok."}:
+            return
+
+        # Web API 2.14+ returns JSON counters instead of the legacy `Ok.` body.
+        try:
+            result = response.json()
+        except ValueError as exc:
+            raise QBittorrentError(
+                "qBittorrent returned an unrecognized success response."
+            ) from exc
+        if not isinstance(result, dict):
+            raise QBittorrentError("qBittorrent returned an unexpected add response.")
+
+        success_count = int(result.get("success_count", 0) or 0)
+        pending_count = int(result.get("pending_count", 0) or 0)
+        if success_count > 0 or pending_count > 0:
+            return
+        raise QBittorrentError(
+            f"qBittorrent did not add the torrent "
+            f"(success={success_count}, pending={pending_count}, "
+            f"failed={int(result.get('failure_count', 0) or 0)})."
+        )
 
     async def statuses(self, hashes: list[str]) -> dict[str, TorrentStatus]:
         if not hashes:

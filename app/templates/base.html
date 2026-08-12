@@ -7,30 +7,33 @@
   <meta name="theme-color" content="#101318">
   <meta name="csrf-token" content="{{ csrf_token }}">
   <title>{{ title }} · {{ app_name }}</title>
-  <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}?v=1">
+  <link rel="stylesheet" href="{{ url_for('static', path='/styles.css') }}?v=2">
   <link rel="manifest" href="{{ url_for('static', path='/manifest.webmanifest') }}">
   <script src="{{ url_for('static', path='/app.js') }}?v=1" defer></script>
 </head>
 <body>
   <div class="ambient ambient-one"></div>
   <div class="ambient ambient-two"></div>
-  {% if authenticated %}
   <header class="site-header">
     <a class="brand" href="/" aria-label="Torrent Inbox home">
       <span class="brand-mark" aria-hidden="true">↓</span>
       <span>{{ app_name }}</span>
     </a>
     <nav aria-label="Primary navigation">
+      {% if authenticated %}
       <a href="/">Downloads</a>
       <a href="/health">Health</a>
       <a href="/settings">Settings</a>
+      {% endif %}
+      <a class="jellyfin-link" href="{{ jellyfin_web_url }}">Open Jellyfin</a>
+      {% if authenticated %}
       <form action="/logout" method="post">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button class="nav-button" type="submit">Sign out</button>
       </form>
+      {% endif %}
     </nav>
   </header>
-  {% endif %}
 
   <main class="page-shell {% if not authenticated %}auth-shell{% endif %}">
     {% if flash %}

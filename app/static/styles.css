@@ -116,6 +116,8 @@ nav a, .nav-button {
 }
 
 nav a:hover, .nav-button:hover { color: var(--text); background: rgba(255,255,255,0.05); }
+nav a.jellyfin-link { color: var(--accent-ink); background: var(--accent); }
+nav a.jellyfin-link:hover { color: var(--accent-ink); background: #f0ff9a; }
 nav form { margin: 0; }
 
 .page-shell {
@@ -345,7 +347,7 @@ footer {
   .site-header { width: min(100% - 24px, 1180px); min-height: 64px; }
   .site-header nav { gap: 1px; }
   .site-header nav a, .site-header .nav-button { padding: 8px 6px; font-size: 0.74rem; }
-  .site-header nav a:first-child { display: none; }
+  .site-header nav a[href="/"] { display: none; }
   .page-shell { width: min(100% - 24px, 1180px); padding: 46px 0 70px; }
   .hero-row { align-items: flex-start; flex-direction: column; margin-bottom: 30px; }
   .hero-stat { min-width: 120px; }

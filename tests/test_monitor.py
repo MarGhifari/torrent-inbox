@@ -6,8 +6,9 @@ from pydantic import SecretStr
 
 from app.config import Settings
 from app.database import Database
-from app.integrations.qbittorrent import TorrentStatus
-from app.services import DownloadMonitor, path_is_within
+from app.integrations.qbittorrent import QBittorrentError, TorrentStatus
+from app.services import DownloadMonitor, SubmissionService, path_is_within
+from app.torrent_metadata import TorrentMetadata
 
 
 INFO_HASH = "0123456789abcdef0123456789abcdef01234567"
@@ -44,6 +45,7 @@ class FakeJellyfin:
 
 def monitor_settings(tmp_path: Path, media: Path) -> Settings:
     return Settings(
+        _env_file=None,
         environment="test",
         data_dir=tmp_path / "data",
         session_secret=SecretStr("x" * 64),
@@ -119,3 +121,43 @@ def test_path_boundary_check(tmp_path: Path) -> None:
     assert path_is_within(str(root / "Movie.mkv"), root)
     assert not path_is_within(str(tmp_path / "media-elsewhere" / "Movie.mkv"), root)
 
+
+class ExistingTorrentClient:
+    async def add_torrent(self, filename: str, payload: bytes) -> None:
+        raise QBittorrentError("qBittorrent rejected the submission (HTTP 409).")
+
+    async def statuses(self, hashes: list[str]):
+        return {
+            INFO_HASH: TorrentStatus(
+                hash=INFO_HASH,
+                name="Movie.mkv",
+                state="downloading",
+                progress=0.25,
+                download_speed=1024,
+                amount_left=4096,
+                eta=4,
+                save_path=None,
+                content_path=None,
+                completion_on=0,
+            )
+        }
+
+
+async def test_submission_recovers_when_qbittorrent_already_has_torrent(tmp_path: Path) -> None:
+    media = tmp_path / "media"
+    media.mkdir()
+    settings = monitor_settings(tmp_path, media)
+    database = Database(tmp_path / "db.sqlite3")
+    database.initialize()
+    service = SubmissionService(settings, database, ExistingTorrentClient())
+
+    item, created = await service.submit_torrent(
+        "Movie.torrent",
+        b"metadata",
+        TorrentMetadata(info_hash=INFO_HASH, display_name="Movie.mkv"),
+    )
+
+    assert created is True
+    assert item["state"] == "queued"
+    assert item["qbt_hash"] == INFO_HASH
+    assert item["error_message"] is None

@@ -20,7 +20,7 @@ def settings_for(tmp_path: Path, **overrides) -> Settings:
         "final_media_root": tmp_path / "media",
     }
     values.update(overrides)
-    return Settings(**values)
+    return Settings(_env_file=None, **values)
 
 
 class MockQBittorrent(QBittorrentClient):
@@ -95,6 +95,44 @@ async def test_qbittorrent_api_key_supports_204_response(tmp_path: Path) -> None
     assert authorizations == ["Bearer qbt_1234567890123456789012345678"]
 
 
+async def test_qbittorrent_accepts_modern_json_add_response(tmp_path: Path) -> None:
+    async def handler(request: httpx.Request) -> httpx.Response:
+        assert request.url.path == "/api/v2/torrents/add"
+        return httpx.Response(
+            200,
+            json={
+                "success_count": 1,
+                "pending_count": 0,
+                "failure_count": 0,
+                "added_torrent_ids": ["0123456789abcdef0123456789abcdef01234567"],
+            },
+        )
+
+    settings = settings_for(
+        tmp_path,
+        qbittorrent_api_key=SecretStr("qbt_1234567890123456789012345678"),
+    )
+    client = MockQBittorrent(settings, httpx.MockTransport(handler))
+    await client.add_torrent("movie.torrent", b"torrent-data")
+
+
+async def test_qbittorrent_accepts_pending_json_add_response(tmp_path: Path) -> None:
+    async def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            202,
+            json={"success_count": 0, "pending_count": 1, "failure_count": 0},
+        )
+
+    settings = settings_for(
+        tmp_path,
+        qbittorrent_api_key=SecretStr("qbt_1234567890123456789012345678"),
+    )
+    client = MockQBittorrent(settings, httpx.MockTransport(handler))
+    await client.add_magnet(
+        "magnet:?xt=urn:btih:0123456789abcdef0123456789abcdef01234567"
+    )
+
+
 async def test_jellyfin_refresh_uses_api_key(tmp_path: Path) -> None:
     seen: list[tuple[str, str | None]] = []
 
@@ -109,4 +147,3 @@ async def test_jellyfin_refresh_uses_api_key(tmp_path: Path) -> None:
     client = MockJellyfin(settings, httpx.MockTransport(handler))
     await client.refresh_library()
     assert seen == [("/Library/Refresh", "jellyfin-secret")]
-

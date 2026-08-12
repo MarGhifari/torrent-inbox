@@ -97,6 +97,7 @@ def _html_context(request: Request, **values: Any) -> dict[str, Any]:
     context = {
         "request": request,
         "app_name": request.app.state.settings.name,
+        "jellyfin_web_url": request.app.state.settings.jellyfin_web_url,
         "csrf_token": ensure_csrf_token(request),
         "authenticated": bool(request.session.get("authenticated")),
         "flash": _pop_flash(request),
@@ -557,6 +558,3 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return {"ok": True, "message": f"Connected to Jellyfin {info.get('Version', 'unknown')}."}
 
     return app
-
-
-app = create_app()
